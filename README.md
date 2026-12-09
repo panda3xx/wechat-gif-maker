@@ -6,6 +6,8 @@
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000)
 ![WeChat GIF](https://img.shields.io/badge/WeChat-GIF%20Sticker-07c160)
+[![Built with Antigravity](https://img.shields.io/badge/Built%20with-Google%20Antigravity-4285F4)](https://github.com/google-antigravity)
+[![Inspired by telegram-sticker-maker](https://img.shields.io/badge/Inspired%20by-telegram--sticker--maker-26A5E4)](https://github.com/cvEvth/telegram-sticker-maker)
 
 ## ✨ 核心特性
 
@@ -85,8 +87,35 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-## 🙏 致谢与许可证
+## 🙏 致谢与共创
 
-- 交互布局、剪辑工作流与自适应画质规划思想参考自 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker)（GPL-3.0）
-- 使用了 [Electron](https://www.electronjs.org/)（MIT）、[Node.js](https://nodejs.org/)（MIT）与 [FFmpeg](https://ffmpeg.org/)（GPL/LGPL），详见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/panda3xx">
+        <img src="https://github.com/panda3xx.png?size=100" width="64" height="64" alt="panda3xx" /><br />
+        <sub><b>panda3xx</b></sub>
+      </a><br />
+      <sub>项目发起与维护</sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/OnonokiYotsuki">
+        <img src="https://github.com/OnonokiYotsuki.png?size=100" width="64" height="64" alt="OnonokiYotsuki" /><br />
+        <sub><b>OnonokiYotsuki</b></sub>
+      </a><br />
+      <sub>原项目 <a href="https://github.com/cvEvth/telegram-sticker-maker">telegram-sticker-maker</a> 作者</sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/google-antigravity">
+        <img src="https://github.com/google-antigravity.png?size=100" width="64" height="64" alt="Google Antigravity" /><br />
+        <sub><b>Google Antigravity</b></sub>
+      </a><br />
+      <sub>AI 协作开发</sub>
+    </td>
+  </tr>
+</table>
+
+- 交互布局、剪辑工作流与自适应画质规划思想参考自开源项目 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker)（GPL-3.0）
+- 本项目使用 [Google Antigravity](https://github.com/google-antigravity) 协作完成架构设计、编码实现与跨平台打包配置
+- 底层依赖 [Electron](https://www.electronjs.org/)（MIT）、[Node.js](https://nodejs.org/)（MIT）与 [FFmpeg](https://ffmpeg.org/)（GPL/LGPL），详见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
 - 本项目以 **[GPL-3.0](LICENSE)** 许可证开源
