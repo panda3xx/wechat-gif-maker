@@ -1,0 +1,89 @@
+{
+  "name": "wechat-gif-maker",
+  "version": "1.0.0",
+  "author": "WeChat GIF Maker Contributors",
+  "description": "微信 GIF 表情包批量制作桌面客户端 — 参考 telegram-sticker-maker 设计，支持视频截取、画面裁切、圆角描边、智能压缩适配微信规范",
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "bin": {
+    "wechat-gif-maker": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node src/server.js --open",
+    "cli": "node src/cli.js",
+    "test": "node tests/test.js",
+    "gen:icon": "node scripts/gen-icon.js",
+    "prepare:ffmpeg": "node scripts/prepare-ffmpeg.js",
+    "dist:win": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win",
+    "dist:win-dir": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "com.wechatgifmaker.app",
+    "productName": "WeChat GIF Maker",
+    "copyright": "Copyright © 2026 WeChat GIF Maker Contributors (GPL-3.0)",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "public/**/*",
+      "build/icon.png",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.txt",
+      "README.md",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "executableName": "WeChatGifMaker",
+      "artifactName": "WeChatGifMaker-${version}-win64-portable.${ext}",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WeChat GIF Maker",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "artifactName": "WeChatGifMaker-${version}-win64-setup.${ext}"
+    }
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "GPL-3.0",
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  }
+}

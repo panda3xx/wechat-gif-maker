@@ -1,0 +1,26 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+WeChat GIF Maker incorporates or is inspired by the following open-source projects:
+
+1. Electron
+   - Website: https://www.electronjs.org/
+   - License: MIT License
+   - Used as the native cross-platform desktop window host.
+
+2. Node.js
+   - Website: https://nodejs.org/
+   - License: MIT License
+   - Used as the local media processing & backend runtime.
+
+3. FFmpeg / FFprobe
+   - Website: https://ffmpeg.org/
+   - License: GNU General Public License (GPL) version 3 (or LGPL v2.1+ depending on build configuration)
+   - Used for media probing, filtering, palette optimization, and GIF encoding.
+   - Windows installer and portable packages bundle prebuilt FFmpeg binaries (e.g., Gyan.dev builds); full FFmpeg source code is available at https://ffmpeg.org/download.html.
+
+4. Telegram Sticker Maker (Design Inspiration)
+   - Repository: https://github.com/cvEvth/telegram-sticker-maker
+   - License: GNU General Public License v3.0 (GPL-3.0)
+   - WeChat GIF Maker's UI layout, clip/crop workflow, and adaptive compression planning concepts are inspired by Telegram Sticker Maker.
+
+In compliance with GPL-3.0, WeChat GIF Maker is distributed under the GNU General Public License v3.0 (see LICENSE).

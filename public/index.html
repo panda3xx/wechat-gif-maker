@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeChat GIF Maker · 微信 GIF 表情包批量制作工具</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">✨</div>
+        <div class="brand-text">
+          <h1>WeChat GIF Maker</h1>
+          <p>微信 GIF 表情包批量制作工具 · 适配聊天自定义表情与微信表情开放平台</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="ffmpegBadge" class="pill pill-muted">检测 FFmpeg...</span>
+        <span id="taskCountBadge" class="pill">已添加 0 项</span>
+        <button id="themeToggleBtn" class="icon-btn" title="切换浅色 / 深色主题">🌙</button>
+      </div>
+    </header>
+
+    <!-- 主内容两栏 -->
+    <div class="main-grid">
+      <!-- 左侧：工具栏 + 素材列表 + 日志 -->
+      <section class="left-pane">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button id="addFilesBtn" class="btn btn-secondary">➕ 添加文件</button>
+            <button id="addFolderBtn" class="btn btn-secondary">📁 添加文件夹</button>
+            <button id="importPathBtn" class="btn btn-secondary">🔗 导入本地路径</button>
+            <input id="fileInput" type="file" multiple hidden accept="video/*,image/*,.mkv,.flv,.avi,.mov,.webm,.gif,.apng,.webp,.heic" />
+            <input id="folderInput" type="file" webkitdirectory multiple hidden />
+          </div>
+          <div class="toolbar-right">
+            <button id="clearListBtn" class="btn btn-danger-ghost">🗑️ 清空列表</button>
+          </div>
+        </div>
+
+        <div class="table-card" id="dropTarget">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <h3>将视频、动图或图片拖到这里</h3>
+            <p>支持 MP4 / MOV / MKV / WebM / AVI / GIF / APNG / WebP / PNG / JPG 等格式</p>
+            <p class="empty-sub">自动按微信体积与尺寸红线智能压缩，支持时间轴多片段截取、画面裁切、圆角/圆形与白色描边</p>
+            <button id="emptyAddBtn" class="btn btn-primary" style="margin-top: 14px;">选择素材文件</button>
+          </div>
+
+          <div id="tableWrap" class="table-wrap hidden">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th style="width: 78px;">预览</th>
+                  <th>原文件名 / 剪辑标签</th>
+                  <th style="width: 155px;">源规格</th>
+                  <th style="width: 175px;">目标文件名 <span class="th-hint">(双击重命名)</span></th>
+                  <th style="width: 245px;">进度与状态</th>
+                  <th style="width: 86px;">体积</th>
+                  <th style="width: 112px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="taskTbody"></tbody>
+            </table>
+          </div>
+
+          <div id="dragOverlay" class="drag-overlay hidden">
+            <div class="drag-overlay-box">
+              <div class="drag-icon">📥</div>
+              <div>松开鼠标即可批量导入素材</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部可折叠运行日志 -->
+        <div class="log-panel" id="logPanel">
+          <div class="log-header" id="logToggle">
+            <div class="log-header-left">
+              <span>📋 运行日志</span>
+              <span id="statusSummary" class="log-summary">就绪</span>
+            </div>
+            <div class="log-header-right">
+              <button id="clearLogBtn" class="btn-xs">清空日志</button>
+              <span id="logChevron" class="chevron">▲</span>
+            </div>
+          </div>
+          <div id="logBody" class="log-body hidden"></div>
+        </div>
+      </section>
+
+      <!-- 右侧：设置与转换操作栏 -->
+      <aside class="right-pane">
+        <!-- 输出规格 -->
+        <div class="card">
+          <div class="card-title">🎯 输出规格（适配微信）</div>
+          <div class="mode-grid" id="modeGrid"></div>
+          <div id="modeDesc" class="mode-desc"></div>
+
+          <!-- 自定义规格面板 -->
+          <div id="customModeBox" class="custom-box hidden">
+            <div class="field-row">
+              <label>最大边长 (px)</label>
+              <input id="customMaxSide" type="number" min="80" max="512" step="10" value="300" />
+            </div>
+            <div class="field-row">
+              <label>体积上限 (KB)</label>
+              <input id="customLimitKB" type="number" min="50" max="5120" step="20" value="980" />
+            </div>
+            <div class="field-row">
+              <label>最高帧率 (fps)</label>
+              <input id="customMaxFps" type="number" min="5" max="30" step="1" value="20" />
+            </div>
+            <label class="checkbox-row">
+              <input id="customSquareCanvas" type="checkbox" />
+              <span>强制正方形透明画布（居中留白）</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 编码预设 & 微信美化 -->
+        <div class="card">
+          <div class="card-title">🎨 编码预设与微信美化</div>
+          <select id="presetSelect" class="select-input"></select>
+
+          <div class="toggle-group">
+            <label class="checkbox-row">
+              <input id="whiteOutlineCheck" type="checkbox" />
+              <span>全局添加微信白色描边（深色模式更清晰）</span>
+            </label>
+            <div id="outlineWidthRow" class="field-row hidden" style="margin-top: 6px; padding-left: 22px;">
+              <label>描边宽度</label>
+              <select id="outlineWidthSelect" class="select-input select-sm">
+                <option value="1">1 px（细边）</option>
+                <option value="2" selected>2 px（微信推荐）</option>
+                <option value="3">3 px（粗边）</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="exportThumbCheck" type="checkbox" />
+              <span>同时导出配套 PNG 缩略图（开放平台投稿）</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 输出目录与打包 -->
+        <div class="card">
+          <div class="card-title">📂 输出目录</div>
+          <div class="path-row">
+            <input id="outputDirInput" type="text" class="text-input" placeholder="输出目录路径" />
+            <button id="browseOutputBtn" class="btn btn-secondary btn-sm">浏览...</button>
+          </div>
+          <label class="checkbox-row" style="margin-top: 10px;">
+            <input id="packageZipCheck" type="checkbox" checked />
+            <span>同时打包为 ZIP 压缩包（含 manifest.json）</span>
+          </label>
+          <div class="cache-row">
+            <span id="cacheText" class="muted-text">缓存为空</span>
+            <button id="clearCacheBtn" class="btn-xs">清除预览缓存</button>
+          </div>
+        </div>
+
+        <!-- 主操作按钮 -->
+        <div class="action-card">
+          <button id="startConvertBtn" class="btn btn-primary btn-lg btn-block">🚀 开始转换</button>
+          <div class="action-row">
+            <button id="stopConvertBtn" class="btn btn-secondary" disabled>🛑 停止</button>
+            <button id="openOutputBtn" class="btn btn-secondary">📂 打开输出目录</button>
+          </div>
+          <a id="downloadZipBtn" class="btn btn-success btn-block hidden" href="#" download>⬇️ 下载最新 ZIP 表情包</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 剪辑与裁切弹窗（参考 telegram-sticker-maker ClipEditorDialog） -->
+  <div id="editorModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog editor-dialog">
+      <div class="editor-header">
+        <div class="editor-title-wrap">
+          <h2 id="editorTitle">剪辑与裁切</h2>
+          <span id="editorMeta" class="muted-text"></span>
+        </div>
+        <button id="editorCloseBtn" class="icon-btn">✕</button>
+      </div>
+
+      <div class="editor-body">
+        <!-- 左：预览舞台 + 时间轴 + 快捷参数 -->
+        <div class="editor-stage-col">
+          <div class="preview-stage" id="previewStage">
+            <div class="media-wrap" id="mediaWrap">
+              <video id="editorVideo" playsinline muted preload="auto" class="hidden"></video>
+              <img id="editorImage" alt="预览" class="hidden" />
+              <!-- 裁切遮罩与交互框 -->
+              <div id="cropLayer" class="crop-layer hidden">
+                <div id="cropBox" class="crop-box">
+                  <div class="crop-caption-preview" id="cropCaptionPreview"></div>
+                  <div class="crop-handle h-nw" data-handle="nw"></div>
+                  <div class="crop-handle h-n" data-handle="n"></div>
+                  <div class="crop-handle h-ne" data-handle="ne"></div>
+                  <div class="crop-handle h-e" data-handle="e"></div>
+                  <div class="crop-handle h-se" data-handle="se"></div>
+                  <div class="crop-handle h-s" data-handle="s"></div>
+                  <div class="crop-handle h-sw" data-handle="sw"></div>
+                  <div class="crop-handle h-w" data-handle="w"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视频时间轴（静态图自动隐藏） -->
+          <div id="timelineSection" class="timeline-section">
+            <div class="timeline-info-row">
+              <span id="timelineReadout" class="mono-text">00:00.000</span>
+              <span id="timelineClipInfo" class="muted-text"></span>
+            </div>
+            <div class="timeline-track" id="timelineTrack">
+              <div id="timelineRange" class="timeline-range">
+                <div class="tl-handle tl-start" data-tl="start" title="拖动调整起点"></div>
+                <div class="tl-handle tl-end" data-tl="end" title="拖动调整终点"></div>
+              </div>
+              <div id="timelinePlayhead" class="timeline-playhead"></div>
+            </div>
+            <div class="transport-row">
+              <div class="transport-group">
+                <button class="btn btn-secondary btn-xs" data-seek="-5">-5s</button>
+                <button class="btn btn-secondary btn-xs" data-seek="-0.5">-0.5s</button>
+                <button id="playPauseBtn" class="btn btn-primary btn-xs">▶ 播放</button>
+                <button class="btn btn-secondary btn-xs" data-seek="0.5">+0.5s</button>
+                <button class="btn btn-secondary btn-xs" data-seek="5">+5s</button>
+                <button id="markInBtn" class="btn btn-secondary btn-xs" title="快捷键 [">🚩 起点 [</button>
+                <button id="markOutBtn" class="btn btn-secondary btn-xs" title="快捷键 ]">🏁 终点 ]</button>
+              </div>
+              <div class="transport-group">
+                <label class="inline-label">倍速</label>
+                <select id="clipSpeedSelect" class="select-input select-xs">
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2×</option>
+                  <option value="2.5">2.5×</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 裁切、圆角、镜像、配字控制条 -->
+          <div class="editor-controls-row">
+            <label class="checkbox-row">
+              <input id="cropEnabledCheck" type="checkbox" />
+              <span>✂️ 画面裁切</span>
+            </label>
+            <select id="cropAspectSelect" class="select-input select-xs" disabled>
+              <option value="square">1:1（正方形）</option>
+              <option value="free">自由比例</option>
+              <option value="original">原始比例</option>
+              <option value="landscape16x9">16:9</option>
+              <option value="classic4x3">4:3</option>
+              <option value="portrait9x16">9:16</option>
+            </select>
+            <div class="slider-wrap">
+              <label class="inline-label">圆角 <span id="radiusValueText">直角</span></label>
+              <input id="cropRadiusSlider" type="range" min="0" max="100" value="0" />
+            </div>
+            <label class="checkbox-row">
+              <input id="clipMirrorCheck" type="checkbox" />
+              <span>🪞 镜像</span>
+            </label>
+            <div class="caption-wrap">
+              <input id="clipCaptionInput" type="text" class="text-input input-xs" placeholder="可选配字（如：哈哈哈哈）" maxlength="20" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：待添加片段列表 -->
+        <div class="editor-clips-col">
+          <div class="clips-header">
+            <span>🎞️ 片段列表</span>
+            <span id="clipCountLabel" class="muted-text">共 1 个片段</span>
+          </div>
+          <div id="clipCards" class="clip-cards"></div>
+          <button id="addClipBtn" class="btn btn-secondary btn-block">➕ 从当前视频再切一段</button>
+          <div class="editor-footer">
+            <button id="editorCancelBtn" class="btn btn-secondary">取消</button>
+            <button id="editorSaveBtn" class="btn btn-primary">✓ 确认并应用到列表</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 微信聊天气泡预览弹窗 -->
+  <div id="wechatModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog wechat-dialog">
+      <div class="editor-header">
+        <div class="editor-title-wrap">
+          <h2 id="wechatPreviewTitle">微信表情效果预览</h2>
+          <span id="wechatPreviewMeta" class="muted-text"></span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="wxBgToggleBtn" class="btn btn-secondary btn-xs">🌓 切换微信深/浅背景</button>
+          <button id="wechatCloseBtn" class="icon-btn">✕</button>
+        </div>
+      </div>
+      <div id="wxChatCanvas" class="wx-chat-canvas wx-light">
+        <div class="wx-time">刚刚</div>
+        <div class="wx-msg wx-msg-other">
+          <div class="wx-avatar">友</div>
+          <div class="wx-bubble">发个刚做好的微信 GIF 表情看看？</div>
+        </div>
+        <div class="wx-msg wx-msg-self">
+          <div class="wx-sticker-box">
+            <img id="wechatPreviewImg" alt="微信 GIF 预览" />
+          </div>
+          <div class="wx-avatar wx-avatar-self">我</div>
+        </div>
+      </div>
+      <div id="wxCheckList" class="wx-checklist"></div>
+      <div class="wx-footer">
+        <span class="muted-text">提示：直接将生成的 .gif 发送到微信文件传输助手，长按即可「添加到表情」</span>
+        <a id="wechatDownloadBtn" class="btn btn-primary btn-sm" href="#" download>⬇️ 下载此 GIF</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入本地路径弹窗 -->
+  <div id="importModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog import-dialog">
+      <div class="editor-header">
+        <h2>🔗 导入本地文件或文件夹路径</h2>
+        <button id="importCloseBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="import-body">
+        <p class="muted-text" style="margin-bottom: 8px;">每行粘贴一个本地文件路径或文件夹路径（适合大视频，无需复制上传）：</p>
+        <textarea id="importPathsText" rows="5" class="textarea-input" placeholder="例如：&#10;D:\Videos\clip1.mp4&#10;D:\MyStickers\"></textarea>
+      </div>
+      <div class="wx-footer">
+        <button id="importCancelBtn" class="btn btn-secondary btn-sm">取消</button>
+        <button id="importConfirmBtn" class="btn btn-primary btn-sm">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
