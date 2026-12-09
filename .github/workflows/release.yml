@@ -45,11 +45,13 @@ jobs:
         run: |
           node scripts/gen-icon.js
           node scripts/prepare-ffmpeg.js --ffmpeg-dir="$env:FFMPEG_BIN_DIR"
-          npx electron-builder --win
-          Get-ChildItem dist -File | ForEach-Object {
+          npx electron-builder --win --publish never
+          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
+          $lines = $files | ForEach-Object {
             $h = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$h  $($_.Name)"
-          } | Out-File -FilePath dist\SHA256SUMS.txt -Encoding utf8
+          }
+          $lines | Out-File -FilePath dist\SHA256SUMS.txt -Encoding utf8
           Get-Content dist\SHA256SUMS.txt
 
       - name: Upload build artifacts
