@@ -1,8 +1,8 @@
 {
   "name": "wechat-gif-maker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WeChat GIF Maker Contributors",
-  "description": "微信 GIF 表情包批量制作桌面客户端 — 参考 telegram-sticker-maker 设计，支持视频截取、画面裁切、圆角描边、智能压缩适配微信规范",
+  "description": "微信 GIF 表情包批量制作桌面客户端（Windows / macOS）— 参考 telegram-sticker-maker 设计，支持视频截取、画面裁切、圆角描边、智能压缩适配微信规范",
   "type": "commonjs",
   "main": "electron/main.js",
   "bin": {
@@ -15,8 +15,10 @@
     "test": "node tests/test.js",
     "gen:icon": "node scripts/gen-icon.js",
     "prepare:ffmpeg": "node scripts/prepare-ffmpeg.js",
-    "dist:win": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win",
-    "dist:win-dir": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win --dir"
+    "dist:win": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win --publish never",
+    "dist:win-dir": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --win --dir",
+    "dist:mac-arm64": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --mac dmg --arm64 --publish never",
+    "dist:mac-x64": "node scripts/gen-icon.js && node scripts/prepare-ffmpeg.js && electron-builder --mac dmg --x64 --publish never"
   },
   "build": {
     "appId": "com.wechatgifmaker.app",
@@ -76,6 +78,34 @@
         "en_US"
       ],
       "artifactName": "WeChatGifMaker-${version}-win64-setup.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.graphics-design",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "WeChatGifMaker-${version}-macos-${arch}.${ext}",
+      "target": [
+        {
+          "target": "dmg"
+        }
+      ]
+    },
+    "dmg": {
+      "title": "WeChat GIF Maker ${version}",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "engines": {

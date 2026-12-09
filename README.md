@@ -1,9 +1,10 @@
 # WeChat GIF Maker · 微信 GIF 表情包批量制作工具
 
-把视频、动图、图片批量做成**微信 GIF 表情包**的独立 Windows 桌面软件，参考 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker) 的交互体验与智能画质规划设计。
+把视频、动图、图片批量做成**微信 GIF 表情包**的独立桌面软件（Windows / macOS），参考 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker) 的交互体验与智能画质规划设计。
 
 ![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000)
 ![WeChat GIF](https://img.shields.io/badge/WeChat-GIF%20Sticker-07c160)
 
 ## ✨ 核心特性
@@ -32,10 +33,17 @@
 
 前往 **Releases** 页面下载（内置运行库与 FFmpeg，无需额外安装任何环境）：
 
-| 文件 | 说明 |
+| 文件 | 适用平台与说明 |
 |---|---|
 | `WeChatGifMaker-x.y.z-win64-setup.exe` | Windows 安装程序，默认安装到当前用户，无需管理员权限 |
-| `WeChatGifMaker-x.y.z-win64-portable.zip` | 绿色便携版，解压后双击 `WeChatGifMaker.exe` 即可运行 |
+| `WeChatGifMaker-x.y.z-win64-portable.zip` | Windows 绿色便携版，解压后双击 `WeChatGifMaker.exe` 即可运行 |
+| `WeChatGifMaker-x.y.z-macos-arm64.dmg` | macOS Apple Silicon（M1/M2/M3/M4 芯片），打开后拖入「应用程序」 |
+| `WeChatGifMaker-x.y.z-macos-x64.dmg` | macOS Intel 芯片，打开后拖入「应用程序」 |
+
+> **macOS 首次打开提示**：由于本开源软件未购买 Apple 开发者公证证书，macOS 首次打开可能提示无法验证开发者或已损坏。在「系统设置 → 隐私与安全性」点击「仍要打开」，或在终端执行一次：
+> ```bash
+> xattr -dr com.apple.quarantine "/Applications/WeChat GIF Maker.app"
+> ```
 
 ## 📐 微信 GIF 表情包规格参考
 

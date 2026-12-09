@@ -24,8 +24,14 @@ const fpSrc = customDir ? path.join(customDir, fpName) : getFfprobePath();
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 if (fs.existsSync(ffSrc) && fs.existsSync(fpSrc)) {
-  fs.copyFileSync(ffSrc, path.join(OUT_DIR, ffName));
-  fs.copyFileSync(fpSrc, path.join(OUT_DIR, fpName));
+  const ffDest = path.join(OUT_DIR, ffName);
+  const fpDest = path.join(OUT_DIR, fpName);
+  fs.copyFileSync(ffSrc, ffDest);
+  fs.copyFileSync(fpSrc, fpDest);
+  if (!isWin) {
+    fs.chmodSync(ffDest, 0o755);
+    fs.chmodSync(fpDest, 0o755);
+  }
   const mb = (p) => (fs.statSync(p).size / (1024 * 1024)).toFixed(1) + ' MB';
   console.log(`✅ 已准备内置 FFmpeg: ${ffSrc} (${mb(ffSrc)}) & ${fpName} (${mb(fpSrc)})`);
 } else {

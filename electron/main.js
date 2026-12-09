@@ -15,15 +15,20 @@ function configureEnvironment() {
     if (fs.existsSync(ff)) process.env.FFMPEG_PATH = ff;
     if (fs.existsSync(fp)) process.env.FFPROBE_PATH = fp;
 
-    // 便携模式下将 data/ 和 output/ 放在 exe 同目录（若不可写则回退到 AppData）
-    const exeDir = path.dirname(app.getPath('exe'));
-    let runtimeRoot = exeDir;
-    try {
-      fs.accessSync(exeDir, fs.constants.W_OK);
-    } catch (_) {
-      runtimeRoot = app.getPath('userData');
+    // macOS .app 包内部只读，统一存到 ~/Library/Application Support；
+    // Windows 便携模式下将 data/ 和 output/ 放在 exe 同目录（若不可写则回退到 AppData）
+    if (process.platform === 'darwin') {
+      process.env.WGM_DATA_ROOT = app.getPath('userData');
+    } else {
+      const exeDir = path.dirname(app.getPath('exe'));
+      let runtimeRoot = exeDir;
+      try {
+        fs.accessSync(exeDir, fs.constants.W_OK);
+      } catch (_) {
+        runtimeRoot = app.getPath('userData');
+      }
+      process.env.WGM_DATA_ROOT = runtimeRoot;
     }
-    process.env.WGM_DATA_ROOT = runtimeRoot;
   }
 }
 
@@ -63,8 +68,48 @@ function createMainWindow(port) {
     },
   });
 
-  // 移除默认繁琐菜单栏，保持纯净桌面工具外观
-  Menu.setApplicationMenu(null);
+  if (process.platform === 'darwin') {
+    // macOS 需要保留标准应用与编辑菜单，否则 Cmd+C / Cmd+V / Cmd+Q 快捷键不生效
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        {
+          label: app.name,
+          submenu: [
+            { role: 'about', label: '关于 WeChat GIF Maker' },
+            { type: 'separator' },
+            { role: 'hide', label: '隐藏' },
+            { role: 'hideOthers', label: '隐藏其他' },
+            { role: 'unhide', label: '全部显示' },
+            { type: 'separator' },
+            { role: 'quit', label: '退出 WeChat GIF Maker' },
+          ],
+        },
+        {
+          label: '编辑',
+          submenu: [
+            { role: 'undo', label: '撤销' },
+            { role: 'redo', label: '重做' },
+            { type: 'separator' },
+            { role: 'cut', label: '剪切' },
+            { role: 'copy', label: '复制' },
+            { role: 'paste', label: '粘贴' },
+            { role: 'selectAll', label: '全选' },
+          ],
+        },
+        {
+          label: '窗口',
+          submenu: [
+            { role: 'minimize', label: '最小化' },
+            { role: 'zoom', label: '缩放' },
+            { role: 'close', label: '关闭窗口' },
+          ],
+        },
+      ])
+    );
+  } else {
+    // Windows / Linux 移除默认菜单栏，保持纯净桌面工具外观
+    Menu.setApplicationMenu(null);
+  }
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
@@ -168,6 +213,14 @@ if (!gotLock) {
   });
 
   app.on('window-all-closed', () => {
-    app.quit();
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  app.on('activate', () => {
+    if (!mainWindow && httpServer) {
+      createMainWindow(httpServer.address().port);
+    }
   });
 }

@@ -1,4 +1,4 @@
-name: Build & Release Windows Desktop App
+name: Build & Release Desktop App (Windows + macOS)
 
 on:
   push:
@@ -42,33 +42,123 @@ jobs:
 
       - name: Build Windows NSIS Setup EXE & Portable ZIP
         shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
           node scripts/gen-icon.js
           node scripts/prepare-ffmpeg.js --ffmpeg-dir="$env:FFMPEG_BIN_DIR"
           npx electron-builder --win --publish never
-          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
-          $lines = $files | ForEach-Object {
-            $h = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
-            "$h  $($_.Name)"
-          }
-          $lines | Out-File -FilePath dist\SHA256SUMS.txt -Encoding utf8
-          Get-Content dist\SHA256SUMS.txt
 
-      - name: Upload build artifacts
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: WeChatGifMaker-win64
+          name: windows-dist
           path: |
             dist/WeChatGifMaker-*-win64-setup.exe
             dist/WeChatGifMaker-*-win64-portable.zip
-            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  build-macos:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download static macOS FFmpeg & FFprobe (${{ matrix.arch }})
+        shell: bash
+        run: |
+          FF_DIR="$RUNNER_TEMP/ffmpeg-mac-${{ matrix.arch }}"
+          mkdir -p "$FF_DIR"
+          BASE="https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1"
+          curl -fsSL --retry 3 "$BASE/ffmpeg-darwin-${{ matrix.arch }}" -o "$FF_DIR/ffmpeg"
+          curl -fsSL --retry 3 "$BASE/ffprobe-darwin-${{ matrix.arch }}" -o "$FF_DIR/ffprobe"
+          chmod +x "$FF_DIR/ffmpeg" "$FF_DIR/ffprobe"
+          ls -lh "$FF_DIR"
+          echo "FFMPEG_BIN_DIR=$FF_DIR" >> "$GITHUB_ENV"
+          echo "$FF_DIR" >> "$GITHUB_PATH"
+
+      - name: Run automated unit & FFmpeg integration tests (native arm64)
+        if: matrix.arch == 'arm64'
+        run: npm test
+
+      - name: Build macOS DMG (${{ matrix.arch }})
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          node scripts/gen-icon.js
+          node scripts/prepare-ffmpeg.js --ffmpeg-dir="$FFMPEG_BIN_DIR"
+          npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+          ls -lh dist/*.dmg
+
+      - name: Upload macOS DMG artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}-dist
+          path: dist/WeChatGifMaker-*-macos-*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate unified SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd dist
+          sha256sum WeChatGifMaker-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeChatGifMaker-all-platforms
+          path: dist/*
 
       - name: Publish GitHub Release (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: WeChat GIF Maker ${{ github.ref_name }}
+          body: |
+            ## 🎉 WeChat GIF Maker ${{ github.ref_name }}
+
+            参考 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker) 改造，专为**微信 GIF 表情包**打造的跨平台独立桌面客户端（Windows / macOS，内置 FFmpeg，开箱即用）。
+
+            ### 📦 下载说明
+            - **Windows 安装包**：`WeChatGifMaker-*-win64-setup.exe`（中文向导，默认当前用户安装，无需管理员权限）
+            - **Windows 便携版**：`WeChatGifMaker-*-win64-portable.zip`（解压后双击 `WeChatGifMaker.exe` 即可运行）
+            - **macOS Apple Silicon (M 系列芯片)**：`WeChatGifMaker-*-macos-arm64.dmg`
+            - **macOS Intel 芯片**：`WeChatGifMaker-*-macos-x64.dmg`
+            - **校验文件**：`SHA256SUMS.txt`
+
+            > **macOS 首次打开提示**：由于开源版未经过 Apple 公证，首次打开若提示「无法验证开发者 / 已损坏」，请在「系统设置 → 隐私与安全性」点击「仍要打开」，或在终端运行一次：
+            > ```bash
+            > xattr -dr com.apple.quarantine "/Applications/WeChat GIF Maker.app"
+            > ```
+
+            > 本项目参考自 [cvEvth/telegram-sticker-maker](https://github.com/cvEvth/telegram-sticker-maker)，以 GPL-3.0 协议开源。
           files: |
-            dist/WeChatGifMaker-*-win64-setup.exe
-            dist/WeChatGifMaker-*-win64-portable.zip
+            dist/WeChatGifMaker-*.exe
+            dist/WeChatGifMaker-*.zip
+            dist/WeChatGifMaker-*.dmg
             dist/SHA256SUMS.txt

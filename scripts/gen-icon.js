@@ -169,8 +169,8 @@ fs.mkdirSync(buildDir, { recursive: true });
 
 const sizes = [16, 32, 48, 64, 128, 256];
 const pngEntries = sizes.map((size) => ({ size, data: renderIconPng(size) }));
-const png256 = pngEntries[pngEntries.length - 1].data;
+const png512 = renderIconPng(512);
 
-fs.writeFileSync(path.join(buildDir, 'icon.png'), png256);
+fs.writeFileSync(path.join(buildDir, 'icon.png'), png512);
 fs.writeFileSync(path.join(buildDir, 'icon.ico'), buildIcoFromPngs(pngEntries));
-console.log('✅ 已生成应用图标: build/icon.png & build/icon.ico');
+console.log('✅ 已生成应用图标: build/icon.png (512×512) & build/icon.ico');
