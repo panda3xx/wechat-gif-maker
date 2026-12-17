@@ -42,13 +42,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path src-tauri/bin | Out-Null
-          $zipPath = Join-Path $env:TEMP "ffmpeg-win.zip"
-          $extDir = Join-Path $env:TEMP "ffmpeg-win-extract"
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath -UseBasicParsing
-          Expand-Archive -Path $zipPath -DestinationPath $extDir -Force
-          $ffmpegExe = Get-ChildItem -Path $extDir -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
-          if (-not $ffmpegExe) { throw "ffmpeg.exe not found in archive" }
-          Copy-Item $ffmpegExe.FullName "src-tauri/bin/ffmpeg.exe" -Force
+          curl.exe -fL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64" -o "src-tauri/bin/ffmpeg.exe"
           & "src-tauri/bin/ffmpeg.exe" -version | Select-Object -First 1
 
       - name: Run Rust unit tests

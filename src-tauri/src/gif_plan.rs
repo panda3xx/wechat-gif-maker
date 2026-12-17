@@ -289,7 +289,7 @@ pub fn create_plan(
         }
         if chosen == 0.0 {
             let b12 = bppf(mode.target_bytes, eff_dur, content, 12.0);
-            chosen = (if b12 >= 0.09 { 12.0 } else { 10.0 }).min(fps_cap);
+            chosen = (if b12 >= 0.09 { 12.0_f64 } else { 10.0_f64 }).min(fps_cap);
         }
         if let Some(m) = motion {
             if eff_dur > 2.5 {
