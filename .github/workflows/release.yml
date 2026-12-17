@@ -177,15 +177,14 @@ jobs:
           files: dist/*
           name: "WeChatGifMaker ${{ github.ref_name }}"
           body: |
-            ## ${{ github.ref_name }}（Rust + Tauri 2 精简重写）
+            ## ${{ github.ref_name }}（Rust + Tauri 2）
 
-            - 后端由 Electron / Node.js 全面重写为 **Rust + Tauri 2**，大幅缩减安装包体积与内存占用（仅内置单个 FFmpeg）
-            - 重做极简苹果毛玻璃 UI，支持浅色 / 深色双主题切换
-            - 完整保留微信聊天表情（300px / 980KB）、开放平台（240×240 / 500KB + PNG 缩略图）、自定义规格、运动量分析与阶梯重压引擎、可视化裁切与时间轴拆段、抗锯齿圆角、白色描边、底部配字、微信聊天气泡预览与一键打包 ZIP
-            - Windows NSIS 安装包支持直接覆盖升级
+            - 重绘 Apple 风格高清圆角透明图标（适配 Windows 任务栏、桌面快捷方式与 macOS Dock）
+            - 为 Windows NSIS 安装包与卸载程序配置专属图标（替换默认 NSIS 图标）
+            - 修正 Windows 卸载注册表 `DisplayIcon` 格式，修复系统卸载列表与 Geek Uninstaller 图标不显示问题
 
             ### 安装包
-            - **Windows x64**：`setup.exe`（NSIS 安装包）/ `portable.zip`（绿色便携版）
+            - **Windows x64**：`setup.exe`（NSIS 覆盖安装包）/ `portable.zip`（绿色便携版）
             - **macOS**：`mac-arm64.dmg`（Apple Silicon）/ `mac-x64.dmg`（Intel）
 
             > macOS 首次打开若提示无法验证开发者，在终端执行一次：

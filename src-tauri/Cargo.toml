@@ -1,6 +1,6 @@
 [package]
 name = "wechat-gif-maker"
-version = "2.0.0"
+version = "2.0.1"
 description = "微信 GIF 表情包批量制作工具（Rust + Tauri 2）"
 authors = ["panda3xx"]
 license = "GPL-3.0"
