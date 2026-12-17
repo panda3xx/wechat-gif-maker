@@ -1,0 +1,33 @@
+[package]
+name = "wechat-gif-maker"
+version = "2.0.0"
+description = "微信 GIF 表情包批量制作工具（Rust + Tauri 2）"
+authors = ["panda3xx"]
+license = "GPL-3.0"
+edition = "2021"
+
+[lib]
+name = "wechat_gif_maker_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+regex = "1"
+png = "0.17"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
