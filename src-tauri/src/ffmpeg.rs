@@ -311,6 +311,8 @@ fn escape_font_path(p: &str) -> String {
 }
 
 struct FilterSpec<'a> {
+    trim_start: Option<f64>,
+    trim_duration: Option<f64>,
     mirror: bool,
     crop: Option<CropRect>,
     content_size: Size,
@@ -332,11 +334,29 @@ struct FilterSpec<'a> {
 
 fn build_filter_graph(spec: &FilterSpec<'_>) -> String {
     let mut chain: Vec<String> = Vec::new();
-    if spec.mirror {
-        chain.push("hflip".to_string());
+    let has_trim_start = spec.trim_start.map(|s| s > 0.0005).unwrap_or(false);
+    let has_trim_dur = spec.trim_duration.map(|d| d > 0.0).unwrap_or(false);
+    if has_trim_start || has_trim_dur {
+        chain.push("setpts=PTS-STARTPTS".to_string());
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(s) = spec.trim_start {
+            if s > 0.0005 {
+                parts.push(format!("start={s:.3}"));
+            }
+        }
+        if let Some(d) = spec.trim_duration {
+            if d > 0.0 {
+                parts.push(format!("duration={d:.3}"));
+            }
+        }
+        chain.push(format!("trim={}", parts.join(":")));
+        chain.push("setpts=PTS-STARTPTS".to_string());
     }
     if let Some(c) = spec.crop {
         chain.push(format!("crop={}:{}:{}:{}", c.width, c.height, c.x, c.y));
+    }
+    if spec.mirror {
+        chain.push("hflip".to_string());
     }
     chain.push(format!(
         "scale={}:{}:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp",
@@ -574,7 +594,18 @@ where
         };
 
         let attempt_file = work_dir.join(format!("attempt_{attempt}.gif"));
+        let out_seek = if is_animated {
+            if start > FAST_SEEK_THRESHOLD {
+                FAST_SEEK_LEAD
+            } else {
+                start
+            }
+        } else {
+            0.0
+        };
         let fg = build_filter_graph(&FilterSpec {
+            trim_start: if is_animated { Some(out_seek) } else { None },
+            trim_duration: if is_animated { Some(raw_duration) } else { None },
             mirror: task.mirror,
             crop: crop_rect,
             content_size: content,
@@ -608,17 +639,7 @@ where
             args.extend(["-i".to_string(), mp.to_string_lossy().to_string()]);
         }
         args.extend(["-filter_complex".to_string(), fg, "-map".to_string(), "[out]".to_string()]);
-        if is_animated {
-            let out_seek = if start > FAST_SEEK_THRESHOLD {
-                FAST_SEEK_LEAD
-            } else {
-                start
-            };
-            if out_seek > 0.0 {
-                args.extend(["-ss".to_string(), format!("{out_seek:.3}")]);
-            }
-            args.extend(["-t".to_string(), format!("{raw_duration:.3}")]);
-        } else {
+        if !is_animated {
             args.extend(["-frames:v".to_string(), "1".to_string()]);
         }
         args.extend([
@@ -702,7 +723,23 @@ where
             } else {
                 None
             };
+            let mid = if is_animated {
+                start + raw_duration * 0.35
+            } else {
+                0.0
+            };
+            let out_s = if is_animated {
+                if mid > FAST_SEEK_THRESHOLD {
+                    FAST_SEEK_LEAD
+                } else {
+                    mid
+                }
+            } else {
+                0.0
+            };
             let fg = build_filter_graph(&FilterSpec {
+                trim_start: if is_animated { Some(out_s) } else { None },
+                trim_duration: None,
                 mirror: task.mirror,
                 crop: crop_rect,
                 content_size: content,
@@ -721,11 +758,6 @@ where
                 stats_mode: "single",
                 dither: "none",
             });
-            let mid = if is_animated {
-                start + raw_duration * 0.35
-            } else {
-                0.0
-            };
             let mut t_args: Vec<String> = vec!["-y".to_string()];
             if is_animated && mid > FAST_SEEK_THRESHOLD {
                 t_args.extend(["-ss".to_string(), format!("{:.3}", mid - FAST_SEEK_LEAD)]);
@@ -735,16 +767,6 @@ where
                 t_args.extend(["-i".to_string(), mp.to_string_lossy().to_string()]);
             }
             t_args.extend(["-filter_complex".to_string(), fg, "-map".to_string(), "[out]".to_string()]);
-            if is_animated {
-                let out_s = if mid > FAST_SEEK_THRESHOLD {
-                    FAST_SEEK_LEAD
-                } else {
-                    mid
-                };
-                if out_s > 0.0 {
-                    t_args.extend(["-ss".to_string(), format!("{out_s:.3}")]);
-                }
-            }
             t_args.extend([
                 "-frames:v".to_string(),
                 "1".to_string(),
@@ -773,4 +795,54 @@ where
         summary: best_summary,
         exported_thumb_path: exported_thumb,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_filter_graph_trim_crop_mirror_order() {
+        let fg = build_filter_graph(&FilterSpec {
+            trim_start: Some(5.0),
+            trim_duration: Some(6.0),
+            mirror: true,
+            crop: Some(CropRect {
+                x: 10,
+                y: 20,
+                width: 200,
+                height: 200,
+            }),
+            content_size: Size {
+                width: 240,
+                height: 240,
+            },
+            canvas_size: Size {
+                width: 240,
+                height: 240,
+            },
+            fps: 12.0,
+            speed: 2.0,
+            denoise: false,
+            is_animated: true,
+            round_mask: false,
+            source_alpha: false,
+            outline_px: 0,
+            caption: "",
+            is_png: false,
+            needs_alpha: false,
+            colors: 128,
+            stats_mode: "diff",
+            dither: "bayer:bayer_scale=3",
+        });
+
+        let trim_pos = fg.find("trim=start=5.000:duration=6.000").expect("missing trim");
+        let crop_pos = fg.find("crop=200:200:10:20").expect("missing crop");
+        let hflip_pos = fg.find("hflip").expect("missing hflip");
+        let speed_pos = fg.find("setpts=(PTS-STARTPTS)/2.000").expect("missing speed");
+
+        assert!(trim_pos < crop_pos, "trim must precede crop: {fg}");
+        assert!(crop_pos < hflip_pos, "crop must precede hflip: {fg}");
+        assert!(trim_pos < speed_pos, "trim must precede speed setpts: {fg}");
+    }
 }

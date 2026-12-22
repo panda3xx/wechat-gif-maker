@@ -353,7 +353,7 @@
 
   function getMediaDisplayBox() {
     const stageRect = cropStage.getBoundingClientRect();
-    const mediaEl = editingTask && editingTask.info.isAnimated ? editVideo : editImage;
+    const mediaEl = !editVideo.classList.contains('hidden') ? editVideo : editImage;
     const mRect = mediaEl.getBoundingClientRect();
     return {
       left: mRect.left - stageRect.left,
@@ -511,33 +511,71 @@
     }
 
     const src = fileUrl(task.inputPath);
+    const isPlayableVideo =
+      task.info.isAnimated && /\.(mp4|webm|mov|m4v|ogv)$/i.test(task.inputPath);
+
+    $('playToggleBtn').textContent = '播放';
+    editVideo.onloadedmetadata = null;
+    editVideo.onerror = null;
+    editImage.onload = null;
+    editImage.onerror = null;
+
     if (task.info.isAnimated) {
-      editImage.classList.add('hidden');
-      editVideo.classList.remove('hidden');
       $('trimControls').classList.remove('hidden');
       $('editSpeedWrap').classList.remove('hidden');
 
       const dur = Math.max(0.2, task.info.duration || 3);
       $('startRange').max = dur;
       $('endRange').max = dur;
-      $('startRange').value = task.startTime || 0;
-      $('endRange').value = task.endTime != null ? Math.min(dur, task.endTime) : dur;
+      $('startRange').value = Math.min(dur, Math.max(0, task.startTime || 0));
+      $('endRange').value = task.endTime != null ? Math.min(dur, Math.max(0.1, task.endTime)) : dur;
       syncTrimReadout();
+    } else {
+      $('trimControls').classList.add('hidden');
+      $('editSpeedWrap').classList.add('hidden');
+    }
 
+    const setVideoButtonsVisible = (visible) => {
+      $('playToggleBtn').classList.toggle('hidden', !visible);
+      $('setStartBtn').classList.toggle('hidden', !visible);
+      $('setEndBtn').classList.toggle('hidden', !visible);
+    };
+
+    const showImageFallback = (imgSrc) => {
+      editVideo.pause();
+      editVideo.src = '';
+      editVideo.classList.add('hidden');
+      setVideoButtonsVisible(false);
+      editImage.classList.remove('hidden');
+      editImage.onload = () => renderCropBox();
+      editImage.onerror = () => {
+        if (task.thumbPath && imgSrc !== fileUrl(task.thumbPath)) {
+          editImage.src = fileUrl(task.thumbPath);
+        }
+      };
+      editImage.src = imgSrc;
+    };
+
+    if (isPlayableVideo) {
+      editImage.classList.add('hidden');
+      editVideo.classList.remove('hidden');
+      setVideoButtonsVisible(true);
       editVideo.src = src;
       editVideo.onloadedmetadata = () => {
         editVideo.currentTime = Number($('startRange').value) || 0;
         renderCropBox();
       };
+      editVideo.onerror = () => {
+        if (task.thumbPath) {
+          showImageFallback(fileUrl(task.thumbPath));
+        }
+      };
+    } else if (task.info.isAnimated) {
+      // 动图（GIF / WebP / APNG）或浏览器无法原生播放的容器（MKV / AVI / FLV 等）
+      const isBrowserImg = /\.(gif|webp|apng|png)$/i.test(task.inputPath);
+      showImageFallback(isBrowserImg || !task.thumbPath ? src : fileUrl(task.thumbPath));
     } else {
-      editVideo.pause();
-      editVideo.src = '';
-      editVideo.classList.add('hidden');
-      $('trimControls').classList.add('hidden');
-      $('editSpeedWrap').classList.add('hidden');
-      editImage.classList.remove('hidden');
-      editImage.onload = () => renderCropBox();
-      editImage.src = src;
+      showImageFallback(src);
     }
 
     $('editModal').classList.remove('hidden');
@@ -586,7 +624,9 @@
     if (Number($('startRange').value) >= Number($('endRange').value) - 0.1) {
       $('startRange').value = Math.max(0, Number($('endRange').value) - 0.1);
     }
-    editVideo.currentTime = Number($('startRange').value);
+    if (!editVideo.classList.contains('hidden')) {
+      editVideo.currentTime = Number($('startRange').value);
+    }
     syncTrimReadout();
   });
   $('endRange').addEventListener('input', () => {
@@ -596,11 +636,20 @@
     syncTrimReadout();
   });
   $('startNum').addEventListener('change', () => {
-    $('startRange').value = $('startNum').value;
+    const max = Number($('startRange').max) || 10;
+    const end = Number($('endRange').value) || max;
+    const val = Math.max(0, Math.min(end - 0.1, Number($('startNum').value) || 0));
+    $('startRange').value = val;
+    if (!editVideo.classList.contains('hidden')) {
+      editVideo.currentTime = val;
+    }
     syncTrimReadout();
   });
   $('endNum').addEventListener('change', () => {
-    $('endRange').value = $('endNum').value;
+    const max = Number($('endRange').max) || 10;
+    const start = Number($('startRange').value) || 0;
+    const val = Math.min(max, Math.max(start + 0.1, Number($('endNum').value) || max));
+    $('endRange').value = val;
     syncTrimReadout();
   });
 
@@ -619,7 +668,7 @@
     $('editCaption').value = '';
     if (editingTask.info.isAnimated) {
       $('startRange').value = 0;
-      $('endRange').value = editingTask.info.duration;
+      $('endRange').value = Math.max(0.2, editingTask.info.duration || 3);
       syncTrimReadout();
     }
   });

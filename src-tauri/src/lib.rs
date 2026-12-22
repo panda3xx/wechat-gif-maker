@@ -381,7 +381,7 @@ async fn start_batch(
     }
     state.cancel_flag.store(false, Ordering::SeqCst);
 
-    let (settings, targets) = {
+    let (settings, targets, mut used_names) = {
         let mut guard = state.store.lock().await;
         if guard.tasks.is_empty() {
             state.is_running.store(false, Ordering::SeqCst);
@@ -390,16 +390,25 @@ async fn start_batch(
         let all_done = guard.tasks.iter().all(|t| t.status == "done");
         let redo_all = force_all.unwrap_or(false) || all_done;
         let mut picked = Vec::new();
+        let mut existing: HashSet<String> = HashSet::new();
         for t in &mut guard.tasks {
             if redo_all || t.status != "done" {
                 t.status = "pending".to_string();
                 t.progress = 0;
                 t.status_text = "排队中".to_string();
                 picked.push(t.clone());
+            } else if !t.output_path.is_empty() {
+                if let Some(fname) = Path::new(&t.output_path).file_name() {
+                    existing.insert(fname.to_string_lossy().to_ascii_lowercase());
+                }
+            } else {
+                existing.insert(
+                    format!("{}.gif", sanitize_stem(&t.output_name, 52)).to_ascii_lowercase(),
+                );
             }
         }
         let _ = guard.save();
-        (guard.settings.clone(), picked)
+        (guard.settings.clone(), picked, existing)
     };
 
     let count = targets.len();
@@ -411,7 +420,6 @@ async fn start_batch(
     let out_dir = PathBuf::from(&settings.output_dir);
     let _ = fs::create_dir_all(&out_dir);
 
-    let mut used_names: HashSet<String> = HashSet::new();
     let jobs: Vec<(StickerTask, PathBuf, PathBuf)> = targets
         .into_iter()
         .map(|t| {

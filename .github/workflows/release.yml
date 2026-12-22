@@ -179,9 +179,10 @@ jobs:
           body: |
             ## ${{ github.ref_name }}（Rust + Tauri 2）
 
-            - 重绘 Apple 风格高清圆角透明图标（适配 Windows 任务栏、桌面快捷方式与 macOS Dock）
-            - 为 Windows NSIS 安装包与卸载程序配置专属图标（替换默认 NSIS 图标）
-            - 修正 Windows 卸载注册表 `DisplayIcon` 格式，修复系统卸载列表与 Geek Uninstaller 图标不显示问题
+            - 修复剪辑弹窗无法预览动图（GIF / WebP / APNG）与非常规容器（MKV / AVI / FLV）导致裁切框黑屏无法初始化的问题
+            - 修复同时启用「倍速」与「时间段裁剪」时起止时间偏移的滤镜顺序问题（改用滤镜内 `trim` 先截取再变速）
+            - 修复同时启用「裁切」与「水平镜像」时画面裁切到对称侧的问题（先裁切再镜像）
+            - 修复增量转换新素材时与已完成同名任务冲突覆盖输出文件的问题，并补齐数字输入框边界校验与播放按钮状态重置
 
             ### 安装包
             - **Windows x64**：`setup.exe`（NSIS 覆盖安装包）/ `portable.zip`（绿色便携版）
